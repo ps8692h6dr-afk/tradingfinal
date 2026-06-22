@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hirad Trading AI</title>
+  <meta name="description" content="Hirad Trading AI — live crypto signals & dynamic TradingView charts" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b0d10; --panel:#0f1114; --muted:#9aa4b2; --accent:#22c55e;
+      --glass: rgba(255,255,255,0.03); --glass-2: rgba(255,255,255,0.02);
+      --card-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color-scheme: dark;
+    }
+    *{box-sizing:border-box}
+    html,body,#app{height:100%}
+    body{
+      margin:0;background:linear-gradient(180deg,var(--bg) 0%, #030305 100%);
+      color:#e6eef6;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+      -webkit-font-feature-settings: "ss01" on;
+    }
+
+    /* Container */
+    .container{max-width:1200px;margin:28px auto;padding:18px;transition:all .2s ease}
+
+    /* Cards */
+    .card{
+      background: linear-gradient(180deg,var(--panel), rgba(255,255,255,0.02));
+      border-radius:14px;padding:16px;border:1px solid rgba(255,255,255,0.03);
+      box-shadow: var(--card-shadow);
+    }
+
+    /* Header */
+    header.app-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{
+      width:52px;height:52px;border-radius:12px;display:grid;place-items:center;
+      background:linear-gradient(135deg,#0ea5a4,#2563eb);font-weight:900;color:white;font-size:18px;
+      box-shadow: 0 8px 18px rgba(2,6,23,0.6), inset 0 -6px 18px rgba(255,255,255,0.03);
+    }
+    .muted{color:var(--muted);font-size:13px}
+
+    /* Buttons */
+    .nav-actions{display:flex;gap:10px;align-items:center}
+    .btn{
+      background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;padding:8px 12px;border-radius:10px;
+      cursor:pointer;font-weight:700;transition:all .15s;backdrop-filter: blur(6px);
+    }
+    .btn.primary{background:linear-gradient(90deg,var(--accent), #2aa6ff);color:#021016;border:none}
+    .btn:active{transform:translateY(1px)}
+    .small{font-size:12px;color:var(--muted)}
+
+    /* Login */
+    .center{display:grid;place-items:center;height:calc(100vh - 56px)}
+    .login-panel{width:420px;max-width:94vw;padding:28px;border-radius:16px}
+    .form-row{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+    input[type="text"],input[type="password"]{
+      background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:12px 14px;border-radius:10px;color:inherit;font-size:15px;outline:none;
+    }
+    .error{
+      color:#ff6b6b;background:rgba(255,107,107,0.06);padding:10px 12px;border-radius:10px;margin-top:10px;font-weight:700;
+    }
+
+    /* Dashboard layout */
+    .grid{
+      display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start;margin-top:18px;
+    }
+    @media (max-width:1000px){
+      .grid{grid-template-columns:1fr}
+    }
+
+    /* Signals list */
+    .signals-list{display:flex;flex-direction:column;gap:12px}
+    .signal{
+      display:flex;gap:14px;align-items:center;padding:12px;border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.02);
+      transition:transform .12s ease, box-shadow .12s ease;
+    }
+    .signal:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(2,6,23,0.5)}
+    .signal-left{display:flex;align-items:center;gap:12px}
+    .coin-logo{
+      width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font-weight:800;overflow:hidden;
+      background:linear-gradient(135deg,#0f1724,#0ea5a4);
+    }
+    .coin-meta{display:flex;flex-direction:column}
+    .coin-name{font-weight:800;font-size:16px}
+    .sub{color:var(--muted);font-size:13px}
+
+    .signal-mid{flex:1;display:flex;flex-direction:column;gap:6px}
+    .signal-right{text-align:right;min-width:260px}
+    .price{font-weight:800;font-size:16px}
+    .tp-list{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+    .chip{background:var(--glass-2);padding:6px 8px;border-radius:10px;font-weight:700;font-size:13px}
+
+    .badge{padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px}
+    .strongbuy{background:linear-gradient(90deg,#17D09A,#1DB954); color:#00140e}
+    .buy{background:rgba(29,185,84,0.12); color:var(--accent)}
+    .neutral{background:rgba(255,255,255,0.03); color:var(--muted)}
+    .sell{background:rgba(255,90,90,0.08); color:#ff6b6b}
+
+    /* Best box */
+    .best-box{padding:18px;border-radius:12px}
+    .best-title{font-weight:900;font-size:14px}
+    .best-coin{margin-top:12px;display:flex;gap:12px;align-items:center}
+    .best-price{font-weight:900;font-size:18px}
+
+    /* Charts buttons area */
+    .charts-panel{margin-top:18px}
+    .coin-buttons{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;
+    }
+    .coin-btn{
+      display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.02);cursor:pointer;transition:transform .12s, box-shadow .12s;
+    }
+    .coin-btn:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(2,6,23,0.45)}
+    .coin-btn .mini-logo{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;overflow:hidden}
+    .coin-btn .coin-label{font-weight:700;font-size:13px}
+
+    /* Chart container */
+    .chart-area{margin-top:16px;border-radius:12px;overflow:hidden;height:520px;border:1px solid rgba(255,255,255,0.03);background:var(--panel)}
+    @media (max-width:700px){ .chart-area{height:420px} }
+
+    /* Market mini */
+    .market-mini{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .mini-card{padding:8px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.02);min-width:120px}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+
+    #splashScreen{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:#001a4d;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  z-index:999999;
+  animation: fadeAway 5s forwards;
+}
+
+#splashScreen img{
+  width:500px;
+  max-width:90%;
+  border-radius:20px;
+}
+
+@keyframes fadeAway{
+  0%{opacity:1;}
+  80%{opacity:1;}
+  100%{opacity:0; visibility:hidden;}
+}
+
+
+
+  </style>
+</head>
+
+<div id="splashScreen">
+    <img src="logo.png" alt="Hirad Logo">
+  </div>
+
+  <div id="app" class="container"></div>
+
+  <!-- TradingView -->
+  <script src="https://s3.tradingview.com/tv.js" async></script>
+
+  <script>
+  (function(){
+    const app = document.getElementById('app');
+
+    /* ---- Config ---- */
+    const TOP_N = 50; // top 50 coins
+    const COINGECKO_MARKETS = `https://api.coingecko.com/api/v3/coins/markets`;
+    const DEFAULT_TV_EXCHANGE = 'BINANCE'; // TradingView symbol prefix used: BINANCE:BTCUSDT
+
+    /* ---- Routing ---- */
+    function route(){
+      const hash = location.hash.replace('#','') || 'login';
+      if(hash === 'login') renderLogin();
+      else if(hash === 'dashboard') renderDashboard();
+      else renderLogin();
+    }
+
+    /* ---- Auth ---- */
+    function validUser(username, password){
+      if(!username || !password) return false;
+      const m = username.match(/^HIRAD(\d{1,3})$/);
+      if(!m) return false;
+      const n = parseInt(m[1],10);
+      if(n < 1 || n > 100) return false;
+      return password === username;
+    }
+    function setSession(u){ localStorage.setItem('hirad_user', u); }
+    function clearSession(){ localStorage.removeItem('hirad_user'); }
+    function currentUser(){ return localStorage.getItem('hirad_user'); }
+
+    /* ---- Helpers ---- */
+    function el(html){ const d=document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+    function formatPrice(v){
+      if(typeof v !== 'number') return v;
+      if(v >= 1) return '$' + v.toLocaleString(undefined, {maximumFractionDigits:2});
+      return '$' + v.toFixed(6);
+    }
+    function precisionForPrice(v){ return v >= 1 ? 2 : 6; }
+    function strengthClass(s){
+      if(s==='Strong Buy') return 'badge strongbuy';
+      if(s==='Buy') return 'badge buy';
+      if(s==='Neutral') return 'badge neutral';
+      return 'badge sell';
+    }
+
+    /* ---- Login Page ---- */
+    function renderLogin(){
+      if(currentUser()){ location.hash='dashboard'; return; }
+      app.innerHTML = '';
+      const node = el(`
+        <div class="center">
+          <div class="login-panel card" role="main" aria-labelledby="login-title">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="display:flex;gap:12px;align-items:center">
+                <div class="logo">H</div>
+                <div>
+                  <div id="login-title" style="font-weight:900;font-size:18px">Hirad Trading AI</div>
+                  <div class="muted small">Sign in to access live trading signals</div>
+                </div>
+              </div>
+              <div class="muted small">Dark • Apple-inspired</div>
+            </div>
+
+            <form id="loginForm" style="margin-top:18px">
+              <div class="form-row"><label class="small">Username</label><input id="username" type="text" placeholder="e.g., HIRAD37" autocomplete="username" required></div>
+              <div class="form-row"><label class="small">Password</label><input id="password" type="password" placeholder="password equals username" autocomplete="current-password" required></div>
+              <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+                <button class="btn primary" type="submit">Sign In</button>
+                <div style="margin-left:auto" class="muted small">Valid: HIRAD1 — HIRAD100</div>
+              </div>
+              <div id="loginError" class="error" style="display:none">Invalid login credentials.</div>
+            </form>
+
+            <footer class="small" style="margin-top:12px">Client-side demo only — not for production authentication.</footer>
+          </div>
+        </div>
+      `);
+      app.appendChild(node);
+
+      const form = document.getElementById('loginForm');
+      const err = document.getElementById('loginError');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('username').value.trim();
+        const p = document.getElementById('password').value;
+        if(validUser(u,p)){
+          setSession(u);
+          err.style.display = 'none';
+          location.hash = 'dashboard';
+        } else {
+          err.style.display = 'block';
+        }
+      });
+    }
+
+    /* ---- Fetch Top N coins ---- */
+    async function fetchTopCoins(n=TOP_N){
+      try{
+        const url = new URL(COINGECKO_MARKETS);
+        url.searchParams.set('vs_currency','usd');
+        url.searchParams.set('order','market_cap_desc');
+        url.searchParams.set('per_page', String(n));
+        url.searchParams.set('page','1');
+        url.searchParams.set('sparkline','false');
+        url.searchParams.set('price_change_percentage','1h,24h');
+        const res = await fetch(url.toString());
+        if(!res.ok) throw new Error('CoinGecko error ' + res.status);
+        const data = await res.json();
+        return data;
+      }catch(err){
+        console.warn('fetchTopCoins failed', err);
+        return null;
+      }
+    }
+
+    function computeSignalFromCoin(coin){
+      const entry = coin.current_price || 0;
+      const ch24 = coin.price_change_percentage_24h ?? 0;
+      const ch1 = coin.price_change_percentage_1h_in_currency ?? 0;
+      let strength = 'Neutral';
+      if(ch24 > 6 && ch1 > 0.5) strength = 'Strong Buy';
+      else if(ch24 > 1 || ch1 > 0.2) strength = 'Buy';
+      else if(ch24 < -1) strength = 'Sell';
+      else strength = 'Neutral';
+      const prec = precisionForPrice(entry);
+      const tp1 = +(entry * 1.01).toFixed(prec);
+      const tp2 = +(entry * 1.03).toFixed(prec);
+      const tp3 = +(entry * 1.06).toFixed(prec);
+      const sl  = +(entry * 0.98).toFixed(prec);
+      return {
+        id: coin.id,
+        symbol: (coin.symbol || '').toUpperCase(),
+        pair: (coin.symbol || '').toUpperCase() + '/USDT',
+        entry, tp1, tp2, tp3, sl,
+        strength, time: new Date().toISOString(), change24h: ch24, img: coin.image
+      };
+    }
+
+    function placeholderForTopN(n){
+      const now = new Date().toISOString();
+      const out = [];
+      for(let i=0;i<n;i++){
+        const base = 100 + i*3 + (Math.random()*300);
+        const entry = +(base * (1 + (Math.random()-0.5)/50)).toFixed(2);
+        const strengths = ['Buy','Neutral','Strong Buy','Sell'];
+        out.push({
+          id: 'coin_'+i,
+          symbol: 'C'+(i+1),
+          pair: 'C'+(i+1)+'/USDT',
+          entry,
+          tp1: +(entry*1.01).toFixed(2),
+          tp2: +(entry*1.03).toFixed(2),
+          tp3: +(entry*1.06).toFixed(2),
+          sl:  +(entry*0.98).toFixed(2),
+          strength: strengths[Math.floor(Math.random()*4)],
+          time: now,
+          change24h: (Math.random()-0.25)*8,
+          img: null
+        });
+      }
+      return out;
+    }
+
+    /* ---- Dashboard ---- */
+    let lastSignals = [];
+    async function renderDashboard(){
+      if(!currentUser()){ location.hash='login'; return; }
+
+      app.innerHTML = `
+        <header class="app-header">
+          <div class="brand">
+            <div class="logo">H</div>
+            <div>
+              <div style="font-weight:900">Hirad Trading AI</div>
+              <div class="muted small">Live Signals • ${new Date().toLocaleString()}</div>
+            </div>
+          </div>
+          <div class="nav-actions">
+            <div class="muted small">Signed in as <strong>${currentUser()}</strong></div>
+            <button id="logoutBtn" class="btn">Logout</button>
+          </div>
+        </header>
+
+        <main>
+          <div class="grid">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div>
+                  <div style="font-weight:900;font-size:18px">Live Trading Signals — Top ${TOP_N}</div>
+                  <div class="muted small">Data: CoinGecko (fallback placeholders if unavailable)</div>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center">
+                  <button id="refreshBtn" class="btn">Refresh</button>
+                  <div id="lastUpdated" class="muted small">—</div>
+                </div>
+              </div>
+
+              <div id="signalsContainer" class="signals-list" style="margin-top:12px"></div>
+
+              <div style="margin-top:18px">
+                <div style="font-weight:800">Live Charts</div>
+                <div class="muted small">Click a coin below to load its live TradingView chart in the chart area.</div>
+
+                <div class="charts-panel">
+                  <div id="coinButtons" class="coin-buttons" style="margin-top:12px"></div>
+                  <div id="chartArea" class="chart-area" style="margin-top:12px">
+                    <div id="tvChart" style="width:100%;height:100%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="card best-box">
+              <div class="best-title">Best Coin to Buy Right Now</div>
+              <div id="bestContainer" style="margin-top:12px"></div>
+
+              <div style="margin-top:16px">
+                <div style="font-weight:800">Market Snapshot</div>
+                <div id="marketMini" class="market-mini" style="margin-top:8px"></div>
+              </div>
+            </aside>
+          </div>
+        </main>
+
+        <footer>Hirad Trading AI • Demo — Signals are heuristics, not investment advice.</footer>
+      `;
+
+      document.getElementById('logoutBtn').addEventListener('click', ()=>{
+        clearSession(); location.hash = 'login';
+      });
+      document.getElementById('refreshBtn').addEventListener('click', ()=> loadAllData(true));
+
+      // initial load
+      await loadAllData();
+
+      // auto-refresh every 60 seconds
+      if(window._hirad_refresh) clearInterval(window._hirad_refresh);
+      window._hirad_refresh = setInterval(()=> loadAllData(), 60000);
+    }
+
+    async function loadAllData(force=false){
+      const signalsContainer = document.getElementById('signalsContainer');
+      const coinButtons = document.getElementById('coinButtons');
+      const bestContainer = document.getElementById('bestContainer');
+      const marketMini = document.getElementById('marketMini');
+      const lastUpdated = document.getElementById('lastUpdated');
+
+      if(!signalsContainer) return;
+      signalsContainer.innerHTML = '<div class="muted small">Loading signals...</div>';
+      lastUpdated.textContent = 'Updating...';
+
+      const marketData = await fetchTopCoins(TOP_N);
+      let signals;
+      if(marketData && marketData.length){
+        signals = marketData.map(c => computeSignalFromCoin(c));
+      } else {
+        signals = placeholderForTopN(TOP_N);
+      }
+      lastSignals = signals;
+
+      // Render signals list
+      signalsContainer.innerHTML = '';
+      signals.forEach(s=>{
+        const logo = s.img ? `<img src="${s.img}" alt="${s.symbol}" style="width:56px;height:56px;object-fit:cover">` : `<div style="width:56px;height:56px;display:grid;place-items:center">${s.symbol[0]}</div>`;
+        const item = el(`
+          <div class="signal" title="${s.symbol}">
+            <div class="signal-left">
+              <div class="coin-logo">${logo}</div>
+              <div class="coin-meta">
+                <div class="coin-name">${s.pair}</div>
+                <div class="sub">Entry: <strong class="price">${formatPrice(s.entry)}</strong></div>
+              </div>
+            </div>
+
+            <div class="signal-mid">
+              <div style="display:flex;gap:10px;align-items:center;justify-content:flex-start">
+                <div class="chip">TP1: ${formatPrice(s.tp1)}</div>
+                <div class="chip">TP2: ${formatPrice(s.tp2)}</div>
+                <div class="chip">TP3: ${formatPrice(s.tp3)}</div>
+                <div class="chip">SL: ${formatPrice(s.sl)}</div>
+              </div>
+              <div style="margin-top:6px" class="sub">24h: ${s.change24h ? s.change24h.toFixed(2)+'%' : '—'}</div>
+            </div>
+
+            <div class="signal-right">
+              <div class="${strengthClass(s.strength)}">${s.strength}</div>
+              <div class="sub" style="margin-top:8px">${new Date(s.time).toLocaleString()}</div>
+            </div>
+          </div>
+        `);
+        signalsContainer.appendChild(item);
+      });
+
+      // Render coin buttons for charts
+      coinButtons.innerHTML = '';
+      signals.forEach(s=>{
+        const btn = el(`
+          <div class="coin-btn" data-symbol="${s.symbol}" data-id="${s.id}" title="Open ${s.symbol} chart">
+            <div class="mini-logo">${ s.img ? `<img src="${s.img}" alt="${s.symbol}" style="width:36px;height:36px;object-fit:cover">` : `<div style="width:36px;height:36px;display:grid;place-items:center">${s.symbol[0]}</div>` }</div>
+            <div style="display:flex;flex-direction:column;align-items:flex-start">
+              <div class="coin-label">${s.symbol}</div>
+              <div class="small">${s.pair}</div>
+            </div>
+          </div>
+        `);
+        btn.addEventListener('click', ()=> loadChartForCoin(s));
+        coinButtons.appendChild(btn);
+      });
+
+      // Render Best Coin
+      let best = signals.filter(s=>s.strength === 'Strong Buy');
+      if(best.length === 0) best = signals.filter(s=>s.strength === 'Buy');
+      if(best.length === 0) best = signals.slice();
+      best.sort((a,b)=> (b.change24h ?? 0) - (a.change24h ?? 0));
+      const bestCoin = best[0];
+      if(bestCoin){
+        bestContainer.innerHTML = `
+          <div class="best-coin">
+            <div class="coin-logo" style="width:54px;height:54px;border-radius:10px">${ bestCoin.img ? `<img src="${bestCoin.img}" alt="${bestCoin.symbol}" style="width:54px;height:54px;object-fit:cover">` : bestCoin.symbol[0]}</div>
+            <div>
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="best-price">${formatPrice(bestCoin.entry)}</div>
+                <div class="${strengthClass(bestCoin.strength)}">${bestCoin.strength}</div>
+              </div>
+              <div class="small">${bestCoin.pair} • 24h: ${bestCoin.change24h ? bestCoin.change24h.toFixed(2)+'%' : '—'}</div>
+              <div class="sub" style="margin-top:8px">Updated: ${new Date(bestCoin.time).toLocaleString()}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        bestContainer.innerHTML = `<div class="muted small">No data</div>`;
+      }
+
+      // Market mini
+      marketMini.innerHTML = '';
+      signals.slice(0,8).forEach(s=>{
+        const m = el(`<div class="mini-card"><div style="font-weight:800">${s.symbol}</div><div class="small" style="margin-top:6px">${formatPrice(s.entry)}</div><div class="small" style="margin-top:4px;color:${s.change24h>=0? 'var(--accent)': '#ff6b6b'}">${s.change24h? s.change24h.toFixed(2)+'%':''}</div></div>`);
+        marketMini.appendChild(m);
+      });
+
+      lastUpdated.textContent = `Last: ${new Date().toLocaleTimeString()}`;
+    }
+
+    /* ---- Chart loading ---- */
+    // Uses TradingView.widget — creates single widget inside #tvChart and replaces when coin clicked.
+    let currentTVWidget = null;
+    function loadChartForCoin(signal){
+      const containerId = 'tvChart';
+      const container = document.getElementById(containerId);
+      if(!container) return;
+
+      // Determine tradingview symbol string
+      // Try BINANCE:<SYMBOL>USDT; fallback to COIN:<SYMBOL>USD if not supported.
+      const symbolUpper = (signal.symbol || '').toUpperCase();
+      const tvSymbol = `${DEFAULT_TV_EXCHANGE}:${symbolUpper}USDT`;
+
+      // Clean container
+      container.innerHTML = '';
+      const infoBar = document.createElement('div');
+      infoBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid rgba(255,255,255,0.02);background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00))';
+      infoBar.innerHTML = `<div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;border-radius:8px;overflow:hidden">${ signal.img ? `<img src="${signal.img}" style="width:40px;height:40px;object-fit:cover">` : signal.symbol[0] }</div><div style="font-weight:800">${signal.symbol} • ${signal.pair}</div></div><div class="small">Entry: ${formatPrice(signal.entry)}</div>`;
+      container.appendChild(infoBar);
+
+      const chartDiv = document.createElement('div');
+      chartDiv.id = 'tv_widget_container';
+      chartDiv.style.cssText = 'height:calc(100% - 56px);width:100%';
+      container.appendChild(chartDiv);
+
+      // Wait for TradingView global
+      let tries = 0;
+      const maxTries = 40;
+      const iv = setInterval(()=>{
+        tries++;
+        if(window.TradingView && window.TradingView.widget){
+          clearInterval(iv);
+          createTVWidget(tvSymbol, chartDiv.id, signal);
+        } else if(tries > maxTries){
+          clearInterval(iv);
+          chartDiv.innerHTML = '<div class="muted small" style="padding:12px">TradingView failed to load. Check network or blocklist.</div>';
+        }
+      }, 250);
+    }
+
+    function createTVWidget(symbol, containerId, signal){
+      // Destroy previous by clearing container (TradingView doesn't provide explicit destroy)
+      const chartDiv = document.getElementById(containerId);
+      if(!chartDiv){ return; }
+
+      try{
+         new TradingView.widget({
+          "width": "100%",
+          "height": "100%",
+          "symbol": symbol,
+          "interval": "60",
+          "timezone": "Etc/UTC",
+          "theme": "dark",
+          "style": "1",
+          "locale": "en",
+          "toolbar_bg": "#0b1220",
+          "enable_publishing": false,
+          "hide_side_toolbar": false,
+          "allow_symbol_change": true,
+          "container_id": containerId
+        });
+      }catch(e){
+        // fallback: try a different symbol (COINBASE)
+        try{
+          new TradingView.widget({
+            "width":"100%","height":"100%","symbol": "COINBASE:"+ (signal.symbol+'USD'),"interval":"60","timezone":"Etc/UTC","theme":"dark","container_id":containerId
+          });
+        }catch(err){
+          chartDiv.innerHTML = '<div class="muted small" style="padding:12px">Could not create chart for this symbol.</div>';
+        }
+      }
+    }
+
+    /* ---- Init ---- */
+    window.addEventListener("load", function () {
+  setTimeout(function () {
+    const splash = document.getElementById("splashScreen");
+    if (splash) splash.style.display = "none";
+  }, 5000);
+});
+
+window.addEventListener('hashchange', route);
+route();
+})();
+</script>
+</body>
+</html>
